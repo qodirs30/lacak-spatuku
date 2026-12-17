@@ -8,6 +8,7 @@ import {
   Warning,
   ArrowDownLeft,
   ArrowUpRight,
+  DownloadSimple,
 } from "@phosphor-icons/react";
 import { useReKickStore } from "@/components/StoreProvider";
 import { PAYMENT_METHOD_LABEL, PaymentMethod } from "@/lib/types";
@@ -117,6 +118,25 @@ export default function CashflowPage() {
     setShowExpenseForm(false);
   };
 
+  const handleExportCsv = () => {
+    const header = ["Tanggal", "Tipe", "Keterangan", "Metode/Kategori", "Nominal"];
+    const rows = ledger.map((r) => [
+      new Date(r.date).toISOString(),
+      r.type === "in" ? "Masuk" : "Keluar",
+      `"${r.title.replace(/"/g, '""')}"`,
+      `"${r.meta.replace(/"/g, '""')}"`,
+      r.type === "in" ? String(r.amount) : String(-r.amount),
+    ]);
+    const csv = [header.join(","), ...rows.map((r) => r.join(","))].join("\n");
+    const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `rekick-kas-${range}-${new Date().toISOString().slice(0, 10)}.csv`;
+    a.click();
+    URL.revokeObjectURL(url);
+  };
+
   if (!hydrated) {
     return <div className="h-48 rounded-[14px] bg-[var(--bg-subtle)]" aria-busy="true" />;
   }
@@ -133,14 +153,26 @@ export default function CashflowPage() {
           </p>
         </div>
 
-        <button
-          type="button"
-          onClick={() => setShowExpenseForm((v) => !v)}
-          className="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-[10px] border border-[var(--border-strong)] bg-[var(--bg-surface)] hover:bg-[var(--bg-subtle)] px-4 text-sm font-semibold transition-colors"
-        >
-          <Plus size={16} weight="bold" aria-hidden="true" />
-          Catat Pengeluaran
-        </button>
+        <div className="flex flex-wrap items-center gap-2">
+          {ledger.length > 0 && (
+            <button
+              type="button"
+              onClick={handleExportCsv}
+              className="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-[10px] border border-[var(--border-strong)] bg-[var(--bg-surface)] hover:bg-[var(--bg-subtle)] px-4 text-sm font-semibold transition-colors"
+            >
+              <DownloadSimple size={16} weight="bold" aria-hidden="true" />
+              Export CSV
+            </button>
+          )}
+          <button
+            type="button"
+            onClick={() => setShowExpenseForm((v) => !v)}
+            className="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-[10px] bg-[var(--accent-primary)] hover:bg-[var(--accent-hover)] px-4 text-sm font-bold text-[var(--accent-ink)] transition-colors"
+          >
+            <Plus size={16} weight="bold" aria-hidden="true" />
+            Catat Pengeluaran
+          </button>
+        </div>
       </div>
 
       {/* Range Filter */}

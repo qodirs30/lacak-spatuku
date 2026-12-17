@@ -2,6 +2,7 @@
 
 import { use, useMemo, useState } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import {
   ArrowLeft,
   WhatsappLogo,
@@ -12,6 +13,7 @@ import {
   ArrowUpRight,
   CheckCircle,
   Clock,
+  Trash,
 } from "@phosphor-icons/react";
 import { useReKickStore } from "@/components/StoreProvider";
 import { OrderStatusBadge, PaymentStatusBadge } from "@/components/StatusBadge";
@@ -36,8 +38,9 @@ export default function OrderDetailPage({
   params: Promise<{ code: string }>;
 }) {
   const { code } = use(params);
+  const router = useRouter();
   const decodedCode = decodeURIComponent(code);
-  const { data, hydrated, advanceStatus, recordPayment, addAfterPhoto } =
+  const { data, hydrated, advanceStatus, recordPayment, addAfterPhoto, deleteOrder } =
     useReKickStore();
 
   const order = useMemo(
@@ -167,6 +170,21 @@ export default function OrderDetailPage({
           >
             <Printer size={16} aria-hidden="true" />
             Cetak 58mm
+          </button>
+
+          <button
+            type="button"
+            onClick={() => {
+              if (window.confirm(`Hapus order ${order.orderCode} beserta riwayat pembayarannya?`)) {
+                deleteOrder(order.id);
+                router.push("/app");
+              }
+            }}
+            aria-label={`Hapus order ${order.orderCode}`}
+            className="inline-flex min-h-[44px] items-center gap-1.5 rounded-[10px] border border-[var(--status-alert-ink)]/30 bg-[var(--status-alert-bg)] px-3.5 text-xs font-semibold text-[var(--status-alert-ink)]"
+          >
+            <Trash size={15} aria-hidden="true" />
+            Hapus
           </button>
         </div>
       </div>

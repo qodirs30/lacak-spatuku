@@ -27,7 +27,8 @@ const THEME_KEY = "rekick_app_theme_v1";
 
 export function AppShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
-  const { data, storageError, clearStorageError } = useReKickStore();
+  const { data, syncState, syncError, retrySync, storageError, clearStorageError } =
+    useReKickStore();
   const [darkMode, setDarkMode] = useState(true);
 
   useEffect(() => {
@@ -135,13 +136,59 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           </button>
 
           <div className="rounded-[10px] border border-[var(--border-default)] bg-[var(--bg-canvas)] px-3 py-2.5">
-            <div className="flex items-center gap-2 text-xs font-semibold text-[var(--ink-primary)]">
-              <Storefront size={15} weight="bold" className="text-[var(--accent-primary)]" aria-hidden="true" />
-              Paket {data.outlet.planTier.toUpperCase()}
+            <div className="flex items-center justify-between gap-2 text-xs font-semibold text-[var(--ink-primary)]">
+              <span className="flex items-center gap-1.5">
+                <Storefront size={15} weight="bold" className="text-[var(--accent-primary)]" aria-hidden="true" />
+                Paket {data.outlet.planTier.toUpperCase()}
+              </span>
+              <span
+                className="inline-flex items-center gap-1 text-[10px] font-semibold"
+                style={{
+                  color:
+                    syncState === "synced"
+                      ? "var(--status-ready-ink)"
+                      : syncState === "error"
+                        ? "var(--status-alert-ink)"
+                        : "var(--status-drying-ink)",
+                }}
+              >
+                <span
+                  aria-hidden="true"
+                  className="h-1.5 w-1.5 rounded-full"
+                  style={{
+                    backgroundColor:
+                      syncState === "synced"
+                        ? "var(--status-ready-ink)"
+                        : syncState === "error"
+                          ? "var(--status-alert-ink)"
+                          : "var(--status-drying-ink)",
+                  }}
+                />
+                {syncState === "synced"
+                  ? "Cloud"
+                  : syncState === "syncing"
+                    ? "Sync..."
+                    : syncState === "error"
+                      ? "Gagal"
+                      : "Lokal"}
+              </span>
             </div>
             <p className="mt-1 text-[11px] text-[var(--ink-muted)] leading-relaxed">
-              Mode lokal aktif. Data tersimpan aman di perangkat ini.
+              {syncState === "synced"
+                ? "Tersinkron ke Supabase. Link tracking aktif di semua HP."
+                : syncState === "error"
+                  ? syncError || "Gagal sinkron ke cloud."
+                  : "Mode lokal. Isi env Supabase agar tracking aktif lintas HP."}
             </p>
+            {syncState === "error" && (
+              <button
+                type="button"
+                onClick={() => void retrySync()}
+                className="mt-2 text-[11px] font-semibold text-[var(--accent-primary)] underline"
+              >
+                Coba Sinkron Lagi
+              </button>
+            )}
           </div>
         </div>
       </aside>

@@ -1,6 +1,6 @@
 "use client";
 
-import { use, useMemo } from "react";
+import { use, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import {
   WhatsappLogo,
@@ -14,8 +14,12 @@ import { OrderStatusBadge } from "@/components/StatusBadge";
 import {
   ORDER_STATUS_FLOW,
   ORDER_STATUS_META,
+  OutletProfile,
+  ShoeOrder,
 } from "@/lib/types";
 import { createDemoOrder } from "@/lib/store";
+import { fetchPublicOrderByCode } from "@/lib/cloudSync";
+import { isSupabaseConfigured } from "@/lib/supabase";
 import {
   formatDateShort,
   formatDateTime,
@@ -32,16 +36,42 @@ export default function PublicTrackingPage({
   const decodedCode = decodeURIComponent(code);
   const { data, hydrated } = useReKickStore();
 
+  const [cloudResult, setCloudResult] = useState<{
+    order: ShoeOrder;
+    outlet: OutletProfile;
+  } | null>(null);
+  const [cloudLoading, setCloudLoading] = useState(() => isSupabaseConfigured());
+
+  useEffect(() => {
+    if (!isSupabaseConfigured()) {
+      setCloudLoading(false);
+      return;
+    }
+    let active = true;
+    setCloudLoading(true);
+    void fetchPublicOrderByCode(decodedCode).then((res) => {
+      if (!active) return;
+      setCloudResult(res);
+      setCloudLoading(false);
+    });
+    return () => {
+      active = false;
+    };
+  }, [decodedCode]);
+
   const order = useMemo(() => {
+    if (cloudResult?.order) return cloudResult.order;
     const found = data.orders.find((o) => o.orderCode === decodedCode);
     if (found) return found;
     if (decodedCode.toUpperCase() === "RK-DEMO-01") {
       return createDemoOrder();
     }
     return null;
-  }, [data.orders, decodedCode]);
+  }, [cloudResult, data.orders, decodedCode]);
 
-  if (!hydrated) {
+  const activeOutlet = cloudResult?.outlet ?? data.outlet;
+
+  if (!hydrated || cloudLoading) {
     return (
       <main className="min-h-screen bg-[var(--bg-canvas)] px-4 py-8">
         <div className="mx-auto max-w-[480px] h-96 rounded-[14px] bg-[var(--bg-subtle)]" aria-busy="true" />
@@ -84,11 +114,11 @@ export default function PublicTrackingPage({
           <header className="px-5 py-4 bg-[var(--bg-surface)]">
             <div className="flex items-start justify-between gap-3">
               <div>
-                <div className="text-sm font-bold">{data.outlet.name}</div>
-                {data.outlet.address && (
+                <div className="text-sm font-bold">{activeOutlet.name}</div>
+                {activeOutlet.address && (
                   <div className="mt-0.5 flex items-center gap-1 text-xs text-[var(--ink-muted)]">
                     <MapPin size={13} aria-hidden="true" />
-                    <span>{data.outlet.address}</span>
+                    <span>{activeOutlet.address}</span>
                   </div>
                 )}
               </div>
@@ -297,18 +327,18 @@ export default function PublicTrackingPage({
           {/* Outlet WA Contact & Terms */}
           <footer className="ticket-divider px-5 py-4 space-y-3">
             <a
-              href={`https://wa.me/${normalizeWaPhone(data.outlet.phone)}?text=${encodeURIComponent(
-                `Halo ${data.outlet.name}, saya ingin menanyakan order ${order.orderCode}.`
+              href={`https://wa.me/${normalizeWaPhone(activeOutlet.phone)}?text=${encodeURIComponent(
+                `Halo ${activeOutlet.name}, saya ingin menanyakan order ${order.orderCode}.`
               )}`}
               target="_blank"
               rel="noopener noreferrer"
               className="inline-flex min-h-[46px] w-full items-center justify-center gap-2 rounded-[10px] bg-[#15803D] hover:bg-[#166534] text-sm font-semibold text-white transition-colors"
             >
               <WhatsappLogo size={18} weight="fill" aria-hidden="true" />
-              Chat {data.outlet.name} via WhatsApp
+              Chat {activeOutlet.name} via WhatsApp
             </a>
             <p className="text-[11px] leading-relaxed text-[var(--ink-muted)]">
-              {data.outlet.termsText}
+              {activeOutlet.termsText}
             </p>
           </footer>
         </article>

@@ -1,13 +1,14 @@
 "use client";
 
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 import Link from "next/link";
-import { WhatsappLogo, Plus } from "@phosphor-icons/react";
+import { WhatsappLogo, Plus, MagnifyingGlass } from "@phosphor-icons/react";
 import { useReKickStore } from "@/components/StoreProvider";
 import { formatDateShort, formatRupiah, normalizeWaPhone } from "@/lib/format";
 
 export default function CustomersPage() {
   const { data, hydrated } = useReKickStore();
+  const [query, setQuery] = useState("");
 
   const customers = useMemo(() => {
     const map = new Map<
@@ -41,8 +42,16 @@ export default function CustomersPage() {
       }
     }
 
-    return Array.from(map.values()).sort((a, b) => b.totalSpent - a.totalSpent);
-  }, [data.orders]);
+    const q = query.trim().toLowerCase();
+    return Array.from(map.values())
+      .filter(
+        (c) =>
+          !q ||
+          c.name.toLowerCase().includes(q) ||
+          c.phone.toLowerCase().includes(q)
+      )
+      .sort((a, b) => b.totalSpent - a.totalSpent);
+  }, [data.orders, query]);
 
   if (!hydrated) {
     return <div className="h-48 rounded-[14px] bg-[var(--bg-subtle)]" aria-busy="true" />;
@@ -50,7 +59,7 @@ export default function CustomersPage() {
 
   return (
     <div>
-      <div className="flex items-center justify-between gap-3">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
           <h1 className="text-[22px] md:text-[26px] font-bold tracking-tight">
             Daftar Pelanggan
@@ -60,6 +69,27 @@ export default function CustomersPage() {
           </p>
         </div>
       </div>
+
+      {data.orders.length > 0 && (
+        <div className="mt-4 relative">
+          <MagnifyingGlass
+            size={18}
+            className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-[var(--ink-muted)]"
+            aria-hidden="true"
+          />
+          <label htmlFor="customer-search" className="sr-only">
+            Cari nama atau nomor WA pelanggan
+          </label>
+          <input
+            id="customer-search"
+            type="search"
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            placeholder="Cari nama atau nomor WA pelanggan"
+            className="w-full min-h-[44px] rounded-[10px] border border-[var(--border-strong)] bg-[var(--bg-surface)] pl-10 pr-4 text-sm text-[var(--ink-primary)] placeholder:text-[var(--ink-muted)]"
+          />
+        </div>
+      )}
 
       {customers.length === 0 ? (
         <div className="mt-6 ticket-card p-8 text-center">
