@@ -1,0 +1,175 @@
+@import "tailwindcss";
+
+/* Re-Kick Design System (ui-ux-pro-max MASTER.md + pages/dashboard.md) */
+:root {
+  --bg-canvas: #F8FAFC;
+  --bg-surface: #FFFFFF;
+  --bg-subtle: #EFF4FA;
+
+  --ink-primary: #0F172A;
+  --ink-secondary: #334155;
+  --ink-muted: #475569;
+
+  --border-default: #E2E8F0;
+  --border-strong: #CBD5E1;
+  --border-ticket: #94A3B8;
+
+  --brand-primary: #2563EB;
+  --brand-primary-hover: #1D4ED8;
+  --brand-primary-soft: #EFF6FF;
+
+  --accent-primary: #EA580C;
+  --accent-hover: #C2410C;
+  --accent-soft: #FFF7ED;
+  --accent-ink: #FFFFFF;
+
+  --status-received-bg: #F1F5F9;
+  --status-received-ink: #334155;
+  --status-cleaning-bg: #EFF6FF;
+  --status-cleaning-ink: #1D4ED8;
+  --status-drying-bg: #FEF3C7;
+  --status-drying-ink: #92400E;
+  --status-ready-bg: #DCFCE7;
+  --status-ready-ink: #166534;
+  --status-alert-bg: #FEE2E2;
+  --status-alert-ink: #B91C1C;
+
+  --font-jakarta: "Plus Jakarta Sans";
+  --font-mono: "Fira Code";
+
+  --radius-sm: 6px;
+  --radius-md: 10px;
+  --radius-lg: 14px;
+  --shadow-card: 0 1px 3px rgba(15, 23, 42, 0.06), 0 1px 2px rgba(15, 23, 42, 0.04);
+  --shadow-elevated: 0 12px 32px rgba(15, 23, 42, 0.10);
+}
+
+/* OLED Dark Command Center for /app (from design-system/re-kick/pages/dashboard.md) */
+.app-theme-dark {
+  --bg-canvas: #020617;
+  --bg-surface: #0E1223;
+  --bg-subtle: #1A2138;
+
+  --ink-primary: #F8FAFC;
+  --ink-secondary: #CBD5E1;
+  --ink-muted: #94A3B8;
+
+  --border-default: #1E293B;
+  --border-strong: #334155;
+  --border-ticket: #334155;
+
+  --brand-primary: #3B82F6;
+  --brand-primary-hover: #2563EB;
+  --brand-primary-soft: rgba(59, 130, 246, 0.14);
+
+  --accent-primary: #22C55E;
+  --accent-hover: #16A34A;
+  --accent-soft: rgba(34, 197, 94, 0.14);
+  --accent-ink: #052E16;
+
+  --status-received-bg: rgba(148, 163, 184, 0.16);
+  --status-received-ink: #E2E8F0;
+  --status-cleaning-bg: rgba(59, 130, 246, 0.18);
+  --status-cleaning-ink: #93C5FD;
+  --status-drying-bg: rgba(245, 158, 11, 0.18);
+  --status-drying-ink: #FCD34D;
+  --status-ready-bg: rgba(34, 197, 94, 0.18);
+  --status-ready-ink: #86EFAC;
+  --status-alert-bg: rgba(239, 68, 68, 0.18);
+  --status-alert-ink: #FCA5A5;
+
+  --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.45);
+  --shadow-elevated: 0 16px 36px rgba(0, 0, 0, 0.55);
+}
+
+@layer base {
+  html {
+    background-color: var(--bg-canvas);
+    color: var(--ink-primary);
+    font-family: var(--font-jakarta), system-ui, -apple-system, sans-serif;
+    scroll-behavior: smooth;
+  }
+
+  body {
+    background-color: var(--bg-canvas);
+    color: var(--ink-primary);
+    min-height: 100dvh;
+    overflow-x: hidden;
+  }
+
+  a[href],
+  button:not(:disabled),
+  summary,
+  select:not(:disabled),
+  label[for],
+  input[type="checkbox"]:not(:disabled),
+  input[type="radio"]:not(:disabled) {
+    cursor: pointer;
+  }
+
+  button:disabled,
+  select:disabled,
+  input:disabled {
+    cursor: not-allowed;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--brand-primary);
+    outline-offset: 2px;
+  }
+}
+
+@media (max-width: 767px) {
+  input,
+  textarea,
+  select {
+    font-size: 16px !important;
+  }
+}
+
+.font-ticket-mono {
+  font-family: var(--font-mono), ui-monospace, SFMono-Regular, monospace;
+  font-variant-numeric: tabular-nums;
+}
+
+.ticket-divider {
+  border-top: 1px dashed var(--border-ticket);
+}
+
+.ticket-card {
+  background-color: var(--bg-surface);
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-card);
+  transition: border-color 180ms ease, box-shadow 180ms ease, transform 180ms ease;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+@media print {
+  body,
+  .app-theme-dark {
+    background: #ffffff !important;
+    color: #000000 !important;
+  }
+  .no-print {
+    display: none !important;
+  }
+  .print-only-ticket {
+    display: block !important;
+    width: 58mm !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    box-shadow: none !important;
+    border: none !important;
+  }
+}
