@@ -22,7 +22,7 @@ import {
   recordPaymentInStore,
   saveStore,
 } from "@/lib/store";
-import { isSupabaseConfigured } from "@/lib/supabase";
+import { DEFAULT_OUTLET_ID, getSupabaseClient, isSupabaseConfigured } from "@/lib/supabase";
 import {
   deleteOrderFromCloud,
   deleteServiceFromCloud,
@@ -39,6 +39,11 @@ export type SyncState = "local" | "syncing" | "synced" | "error";
 interface StoreContextValue {
   data: ReKickStoreData;
   hydrated: boolean;
+  authChecked: boolean;
+  authRequired: boolean;
+  userEmail: string | null;
+  outletId: string;
+  signOut: () => Promise<void>;
   syncState: SyncState;
   syncError: string | null;
   retrySync: () => Promise<void>;
@@ -68,23 +73,30 @@ interface StoreContextValue {
 const StoreContext = createContext<StoreContextValue | null>(null);
 
 export function StoreProvider({ children }: { children: React.ReactNode }) {
+  const authRequired = isSupabaseConfigured();
   const [data, setData] = useState<ReKickStoreData>(createEmptyStore);
   const [hydrated, setHydrated] = useState(false);
+  const [authChecked, setAuthChecked] = useState(!authRequired);
+  const [userEmail, setUserEmail] = useState<string | null>(null);
+  const [outletId, setOutletId] = useState<string>(DEFAULT_OUTLET_ID);
   const [storageError, setStorageError] = useState<string | null>(null);
   const [syncState, setSyncState] = useState<SyncState>(() =>
-    isSupabaseConfigured() ? "syncing" : "local"
+    authRequired ? "syncing" : "local"
   );
   const [syncError, setSyncError] = useState<string | null>(null);
 
-  const persistLocal = useCallback((next: ReKickStoreData) => {
-    setData(next);
-    const res = saveStore(next);
-    if (!res.ok && res.error) {
-      setStorageError(res.error);
-    } else {
-      setStorageError(null);
-    }
-  }, []);
+  const persistLocal = useCallback(
+    (next: ReKickStoreData, scope: string = outletId) => {
+      setData(next);
+      const res = saveStore(next, scope);
+      if (!res.ok && res.error) {
+        setStorageError(res.error);
+      } else {
+        setStorageError(null);
+      }
+    },
+    [outletId]
+  );
 
   const runCloudTask = useCallback(async (task: () => Promise<string | null>) => {
     if (!isSupabaseConfigured()) return;
@@ -99,107 +111,149 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     }
   }, []);
 
-  const retrySync = useCallback(async () => {
+  const loadForOutlet = useCallback(async (targetOutletId: string) => {
+    const localCached = loadStore(targetOutletId);
+    setData(localCached);
+    setHydrated(true);
+
     if (!isSupabaseConfigured()) {
       setSyncState("local");
-      setSyncError(null);
       return;
     }
+
     setSyncState("syncing");
     setSyncError(null);
-    const res = await fetchCloudStore();
+    const res = await fetchCloudStore(targetOutletId);
     if (res.ok && res.data) {
-      persistLocal(res.data);
+      setData(res.data);
+      saveStore(res.data, targetOutletId);
       setSyncState("synced");
     } else {
       setSyncState("error");
-      setSyncError(res.error || "Gagal sinkron dengan Supabase.");
+      setSyncError(res.error || "Gagal memuat data cloud.");
     }
-  }, [persistLocal]);
+  }, []);
+
+  const retrySync = useCallback(async () => {
+    await loadForOutlet(outletId);
+  }, [loadForOutlet, outletId]);
+
+  const signOut = useCallback(async () => {
+    const sb = getSupabaseClient();
+    if (sb) {
+      await sb.auth.signOut();
+    }
+    setUserEmail(null);
+    setOutletId(DEFAULT_OUTLET_ID);
+    setData(createEmptyStore());
+  }, []);
 
   useEffect(() => {
-    const loaded = loadStore();
-    setData(loaded);
-    setHydrated(true);
-
-    if (isSupabaseConfigured()) {
-      void (async () => {
-        setSyncState("syncing");
-        const res = await fetchCloudStore();
-        if (res.ok && res.data) {
-          persistLocal(res.data);
-          setSyncState("synced");
-          setSyncError(null);
-        } else {
-          setSyncState("error");
-          setSyncError(res.error || "Gagal memuat data cloud.");
-        }
-      })();
+    const sb = getSupabaseClient();
+    if (!sb) {
+      const loaded = loadStore("local");
+      setData(loaded);
+      setHydrated(true);
+      setAuthChecked(true);
+      setSyncState("local");
+      return;
     }
-  }, [persistLocal]);
+
+    let mounted = true;
+
+    const applySession = async (session: { user?: { id: string; email?: string } } | null) => {
+      if (!mounted) return;
+      if (session?.user) {
+        const uid = session.user.id;
+        setUserEmail(session.user.email ?? null);
+        setOutletId(uid);
+        setAuthChecked(true);
+        await loadForOutlet(uid);
+      } else {
+        setUserEmail(null);
+        setOutletId(DEFAULT_OUTLET_ID);
+        setData(createEmptyStore());
+        setHydrated(true);
+        setAuthChecked(true);
+      }
+    };
+
+    void sb.auth.getSession().then(({ data: sessionData }) => {
+      void applySession(sessionData.session);
+    });
+
+    const { data: listener } = sb.auth.onAuthStateChange((_event, session) => {
+      void applySession(session);
+    });
+
+    return () => {
+      mounted = false;
+      listener.subscription.unsubscribe();
+    };
+  }, [loadForOutlet]);
 
   const createOrder = useCallback(
     (input: Parameters<StoreContextValue["createOrder"]>[0]) => {
       const result = createOrderInStore(data, input);
-      persistLocal(result.store);
+      persistLocal(result.store, outletId);
       const newestPayment = result.store.payments[0];
       void runCloudTask(async () => {
-        const outletErr = await syncOutletToCloud(result.store.outlet);
+        const outletErr = await syncOutletToCloud(result.store.outlet, outletId);
         if (outletErr) return outletErr;
-        const orderErr = await syncOrderToCloud(result.order);
+        const orderErr = await syncOrderToCloud(result.order, outletId);
         if (orderErr) return orderErr;
         if (newestPayment && newestPayment.orderId === result.order.id) {
-          return await syncPaymentToCloud(newestPayment);
+          return await syncPaymentToCloud(newestPayment, outletId);
         }
         return null;
       });
       return result.order;
     },
-    [data, persistLocal, runCloudTask]
+    [data, outletId, persistLocal, runCloudTask]
   );
 
   const advanceStatus = useCallback(
     (orderId: string, targetStatus?: OrderStatus, note?: string) => {
       const nextStore = advanceOrderStatusInStore(data, orderId, targetStatus, note);
-      persistLocal(nextStore);
+      persistLocal(nextStore, outletId);
       const updated = nextStore.orders.find((o) => o.id === orderId);
       if (updated) {
-        void runCloudTask(() => syncOrderToCloud(updated));
+        void runCloudTask(() => syncOrderToCloud(updated, outletId));
       }
     },
-    [data, persistLocal, runCloudTask]
+    [data, outletId, persistLocal, runCloudTask]
   );
 
   const recordPayment = useCallback(
     (orderId: string, amount: number, method: PaymentMethod) => {
       const nextStore = recordPaymentInStore(data, orderId, amount, method);
-      persistLocal(nextStore);
+      persistLocal(nextStore, outletId);
       const updatedOrder = nextStore.orders.find((o) => o.id === orderId);
       const newestPayment = nextStore.payments[0];
       void runCloudTask(async () => {
         if (updatedOrder) {
-          const e1 = await syncOrderToCloud(updatedOrder);
+          const e1 = await syncOrderToCloud(updatedOrder, outletId);
           if (e1) return e1;
         }
         if (newestPayment && newestPayment.orderId === orderId) {
-          return await syncPaymentToCloud(newestPayment);
+          return await syncPaymentToCloud(newestPayment, outletId);
         }
         return null;
       });
     },
-    [data, persistLocal, runCloudTask]
+    [data, outletId, persistLocal, runCloudTask]
   );
 
   const addAfterPhoto = useCallback(
     (orderId: string, itemId: string, photoDataUrl: string) => {
       const nextStore = addAfterPhotoInStore(data, orderId, itemId, photoDataUrl);
-      persistLocal(nextStore);
+      persistLocal(nextStore, outletId);
       const updated = nextStore.orders.find((o) => o.id === orderId);
       if (updated) {
-        void runCloudTask(() => syncOrderToCloud(updated));
+        void runCloudTask(() => syncOrderToCloud(updated, outletId));
       }
     },
-    [data, persistLocal, runCloudTask]
+    [data, outletId, persistLocal, runCloudTask]
   );
 
   const deleteOrder = useCallback(
@@ -209,30 +263,30 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
         orders: data.orders.filter((o) => o.id !== orderId),
         payments: data.payments.filter((p) => p.orderId !== orderId),
       };
-      persistLocal(nextStore);
+      persistLocal(nextStore, outletId);
       void runCloudTask(() => deleteOrderFromCloud(orderId));
     },
-    [data, persistLocal, runCloudTask]
+    [data, outletId, persistLocal, runCloudTask]
   );
 
   const addExpense = useCallback(
     (expense: Omit<ExpenseEntry, "id" | "createdAt">) => {
       const nextStore = addExpenseInStore(data, expense);
-      persistLocal(nextStore);
+      persistLocal(nextStore, outletId);
       const newest = nextStore.expenses[0];
       if (newest) {
-        void runCloudTask(() => syncExpenseToCloud(newest));
+        void runCloudTask(() => syncExpenseToCloud(newest, outletId));
       }
     },
-    [data, persistLocal, runCloudTask]
+    [data, outletId, persistLocal, runCloudTask]
   );
 
   const updateOutlet = useCallback(
     (outlet: OutletProfile) => {
-      persistLocal({ ...data, outlet });
-      void runCloudTask(() => syncOutletToCloud(outlet));
+      persistLocal({ ...data, outlet }, outletId);
+      void runCloudTask(() => syncOutletToCloud(outlet, outletId));
     },
-    [data, persistLocal, runCloudTask]
+    [data, outletId, persistLocal, runCloudTask]
   );
 
   const upsertService = useCallback(
@@ -241,60 +295,71 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
       const services = exists
         ? data.services.map((s) => (s.id === service.id ? service : s))
         : [...data.services, service];
-      persistLocal({ ...data, services });
-      void runCloudTask(() => syncServiceToCloud(service));
+      persistLocal({ ...data, services }, outletId);
+      void runCloudTask(() => syncServiceToCloud(service, outletId));
     },
-    [data, persistLocal, runCloudTask]
+    [data, outletId, persistLocal, runCloudTask]
   );
 
   const deleteService = useCallback(
     (serviceId: string) => {
-      persistLocal({
-        ...data,
-        services: data.services.filter((s) => s.id !== serviceId),
-      });
+      persistLocal(
+        {
+          ...data,
+          services: data.services.filter((s) => s.id !== serviceId),
+        },
+        outletId
+      );
       void runCloudTask(() => deleteServiceFromCloud(serviceId));
     },
-    [data, persistLocal, runCloudTask]
+    [data, outletId, persistLocal, runCloudTask]
   );
 
   const loadSampleData = useCallback(() => {
     const sample = createSampleStore();
-    persistLocal(sample);
+    persistLocal(sample, outletId);
     if (isSupabaseConfigured()) {
       void runCloudTask(async () => {
-        const e0 = await syncOutletToCloud(sample.outlet);
+        const e0 = await syncOutletToCloud(sample.outlet, outletId);
         if (e0) return e0;
         for (const s of sample.services) {
-          const es = await syncServiceToCloud(s);
+          const es = await syncServiceToCloud(
+            { ...s, id: `${outletId.slice(0, 8)}-${s.id}` },
+            outletId
+          );
           if (es) return es;
         }
         for (const o of sample.orders) {
-          const eo = await syncOrderToCloud(o);
+          const eo = await syncOrderToCloud(o, outletId);
           if (eo) return eo;
         }
         for (const p of sample.payments) {
-          const ep = await syncPaymentToCloud(p);
+          const ep = await syncPaymentToCloud(p, outletId);
           if (ep) return ep;
         }
         for (const ex of sample.expenses) {
-          const eex = await syncExpenseToCloud(ex);
+          const eex = await syncExpenseToCloud(ex, outletId);
           if (eex) return eex;
         }
         return null;
       });
     }
-  }, [persistLocal, runCloudTask]);
+  }, [outletId, persistLocal, runCloudTask]);
 
   const resetAllData = useCallback(() => {
-    persistLocal(createEmptyStore());
-  }, [persistLocal]);
+    persistLocal(createEmptyStore(), outletId);
+  }, [outletId, persistLocal]);
 
   return (
     <StoreContext.Provider
       value={{
         data,
         hydrated,
+        authChecked,
+        authRequired,
+        userEmail,
+        outletId,
+        signOut,
         syncState,
         syncError,
         retrySync,

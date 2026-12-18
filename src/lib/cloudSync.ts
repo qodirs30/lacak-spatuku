@@ -14,7 +14,9 @@ export interface PublicTrackingResult {
   outlet: OutletProfile;
 }
 
-export async function fetchCloudStore(): Promise<{
+export async function fetchCloudStore(
+  outletId: string = DEFAULT_OUTLET_ID
+): Promise<{
   ok: boolean;
   data?: ReKickStoreData;
   error?: string;
@@ -28,27 +30,27 @@ export async function fetchCloudStore(): Promise<{
         sb
           .from("rekick_outlets")
           .select("*")
-          .eq("id", DEFAULT_OUTLET_ID)
+          .eq("id", outletId)
           .maybeSingle(),
         sb
           .from("rekick_services")
           .select("*")
-          .eq("outlet_id", DEFAULT_OUTLET_ID)
+          .eq("outlet_id", outletId)
           .order("created_at", { ascending: true }),
         sb
           .from("rekick_orders")
           .select("*")
-          .eq("outlet_id", DEFAULT_OUTLET_ID)
+          .eq("outlet_id", outletId)
           .order("created_at", { ascending: false }),
         sb
           .from("rekick_payments")
           .select("*")
-          .eq("outlet_id", DEFAULT_OUTLET_ID)
+          .eq("outlet_id", outletId)
           .order("paid_at", { ascending: false }),
         sb
           .from("rekick_expenses")
           .select("*")
-          .eq("outlet_id", DEFAULT_OUTLET_ID)
+          .eq("outlet_id", outletId)
           .order("created_at", { ascending: false }),
       ]);
 
@@ -186,11 +188,14 @@ export async function fetchPublicOrderByCode(
   }
 }
 
-export async function syncOutletToCloud(outlet: OutletProfile): Promise<string | null> {
+export async function syncOutletToCloud(
+  outlet: OutletProfile,
+  outletId: string = DEFAULT_OUTLET_ID
+): Promise<string | null> {
   const sb = getSupabaseClient();
   if (!sb) return null;
   const { error } = await sb.from("rekick_outlets").upsert({
-    id: DEFAULT_OUTLET_ID,
+    id: outletId,
     name: outlet.name,
     phone: outlet.phone,
     address: outlet.address,
@@ -200,12 +205,15 @@ export async function syncOutletToCloud(outlet: OutletProfile): Promise<string |
   return error ? `${error.code || "ERR"}: ${error.message}` : null;
 }
 
-export async function syncOrderToCloud(order: ShoeOrder): Promise<string | null> {
+export async function syncOrderToCloud(
+  order: ShoeOrder,
+  outletId: string = DEFAULT_OUTLET_ID
+): Promise<string | null> {
   const sb = getSupabaseClient();
   if (!sb) return null;
   const { error } = await sb.from("rekick_orders").upsert({
     id: order.id,
-    outlet_id: DEFAULT_OUTLET_ID,
+    outlet_id: outletId,
     order_code: order.orderCode,
     customer_name: order.customerName,
     customer_phone: order.customerPhone,
@@ -231,12 +239,15 @@ export async function deleteOrderFromCloud(orderId: string): Promise<string | nu
   return error ? `${error.code || "ERR"}: ${error.message}` : null;
 }
 
-export async function syncPaymentToCloud(payment: PaymentEntry): Promise<string | null> {
+export async function syncPaymentToCloud(
+  payment: PaymentEntry,
+  outletId: string = DEFAULT_OUTLET_ID
+): Promise<string | null> {
   const sb = getSupabaseClient();
   if (!sb) return null;
   const { error } = await sb.from("rekick_payments").upsert({
     id: payment.id,
-    outlet_id: DEFAULT_OUTLET_ID,
+    outlet_id: outletId,
     order_id: payment.orderId,
     order_code: payment.orderCode,
     customer_name: payment.customerName,
@@ -247,12 +258,15 @@ export async function syncPaymentToCloud(payment: PaymentEntry): Promise<string 
   return error ? `${error.code || "ERR"}: ${error.message}` : null;
 }
 
-export async function syncExpenseToCloud(expense: ExpenseEntry): Promise<string | null> {
+export async function syncExpenseToCloud(
+  expense: ExpenseEntry,
+  outletId: string = DEFAULT_OUTLET_ID
+): Promise<string | null> {
   const sb = getSupabaseClient();
   if (!sb) return null;
   const { error } = await sb.from("rekick_expenses").upsert({
     id: expense.id,
-    outlet_id: DEFAULT_OUTLET_ID,
+    outlet_id: outletId,
     category: expense.category,
     description: expense.description,
     amount: expense.amount,
@@ -262,12 +276,15 @@ export async function syncExpenseToCloud(expense: ExpenseEntry): Promise<string 
   return error ? `${error.code || "ERR"}: ${error.message}` : null;
 }
 
-export async function syncServiceToCloud(service: ServiceItem): Promise<string | null> {
+export async function syncServiceToCloud(
+  service: ServiceItem,
+  outletId: string = DEFAULT_OUTLET_ID
+): Promise<string | null> {
   const sb = getSupabaseClient();
   if (!sb) return null;
   const { error } = await sb.from("rekick_services").upsert({
     id: service.id,
-    outlet_id: DEFAULT_OUTLET_ID,
+    outlet_id: outletId,
     name: service.name,
     price: service.price,
     estimated_days: service.estimatedDays,

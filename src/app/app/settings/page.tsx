@@ -1,14 +1,18 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Plus, Trash, Check } from "@phosphor-icons/react";
+import { useRouter } from "next/navigation";
+import { Plus, Trash, Check, SignOut } from "@phosphor-icons/react";
 import { useReKickStore } from "@/components/StoreProvider";
 import { formatRupiah } from "@/lib/format";
 
 export default function SettingsPage() {
+  const router = useRouter();
   const {
     data,
     hydrated,
+    userEmail,
+    signOut,
     updateOutlet,
     upsertService,
     deleteService,
@@ -232,6 +236,29 @@ export default function SettingsPage() {
           </div>
         </form>
       </section>
+
+      {/* Account Sign Out (visible on mobile & desktop) */}
+      {userEmail && (
+        <section className="rounded-[14px] border border-[var(--border-default)] bg-[var(--bg-surface)] p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div>
+            <h2 className="text-sm font-bold">Akun Outlet Aktif</h2>
+            <p className="text-xs text-[var(--ink-muted)] font-ticket-mono mt-0.5">
+              {userEmail}
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={async () => {
+              await signOut();
+              router.replace("/login");
+            }}
+            className="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-[10px] border border-[var(--status-alert-ink)]/30 bg-[var(--status-alert-bg)] px-4 text-xs font-semibold text-[var(--status-alert-ink)] shrink-0"
+          >
+            <SignOut size={15} weight="bold" aria-hidden="true" />
+            Keluar dari Akun
+          </button>
+        </section>
+      )}
 
       {/* Local Data Reset */}
       <section className="rounded-[14px] border border-[var(--border-default)] bg-[var(--bg-surface)] p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">

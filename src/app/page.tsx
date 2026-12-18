@@ -135,10 +135,10 @@ export default function LandingPage() {
               Contoh Tracking
             </Link>
             <Link
-              href="/app"
+              href="/login"
               className="inline-flex min-h-[44px] items-center rounded-[10px] bg-[var(--accent-primary)] hover:bg-[var(--accent-hover)] px-4 text-sm font-semibold text-white shadow-sm transition-colors"
             >
-              Buka Aplikasi
+              Masuk / Daftar
             </Link>
           </div>
         </div>

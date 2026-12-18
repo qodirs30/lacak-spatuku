@@ -227,10 +227,11 @@ export function createSampleStore(): ReKickStoreData {
   };
 }
 
-export function loadStore(): ReKickStoreData {
+export function loadStore(scopeKey: string = "local"): ReKickStoreData {
   if (typeof window === "undefined") return createEmptyStore();
   try {
-    const raw = window.localStorage.getItem(STORAGE_KEY);
+    const raw = window.localStorage.getItem(`${STORAGE_KEY}_${scopeKey}`) ||
+      (scopeKey === "local" ? window.localStorage.getItem(STORAGE_KEY) : null);
     if (!raw) return createEmptyStore();
     const parsed = JSON.parse(raw) as Partial<ReKickStoreData>;
     return {
@@ -245,10 +246,13 @@ export function loadStore(): ReKickStoreData {
   }
 }
 
-export function saveStore(data: ReKickStoreData): { ok: boolean; error?: string } {
+export function saveStore(
+  data: ReKickStoreData,
+  scopeKey: string = "local"
+): { ok: boolean; error?: string } {
   if (typeof window === "undefined") return { ok: true };
   try {
-    window.localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+    window.localStorage.setItem(`${STORAGE_KEY}_${scopeKey}`, JSON.stringify(data));
     return { ok: true };
   } catch {
     return {
@@ -262,9 +266,18 @@ export function generateOrderCode(existingOrders: ShoeOrder[]): string {
   const now = new Date();
   const yy = String(now.getFullYear()).slice(-2);
   const mm = String(now.getMonth() + 1).padStart(2, "0");
-  const prefix = `RK-${yy}${mm}-`;
-  const count = existingOrders.filter((o) => o.orderCode.startsWith(prefix)).length + 1;
-  return `${prefix}${String(count).padStart(3, "0")}`;
+  const chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+  for (let attempt = 0; attempt < 10; attempt++) {
+    let suffix = "";
+    for (let i = 0; i < 4; i++) {
+      suffix += chars[Math.floor(Math.random() * chars.length)];
+    }
+    const candidate = `RK-${yy}${mm}-${suffix}`;
+    if (!existingOrders.some((o) => o.orderCode === candidate)) {
+      return candidate;
+    }
+  }
+  return `RK-${yy}${mm}-${Date.now().toString(36).slice(-4).toUpperCase()}`;
 }
 
 export function getNextStatus(current: OrderStatus): OrderStatus | null {

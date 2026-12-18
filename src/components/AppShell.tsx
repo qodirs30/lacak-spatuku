@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import {
   Tag,
   Wallet,
@@ -13,6 +13,7 @@ import {
   WarningCircle,
   Sun,
   Moon,
+  SignOut,
 } from "@phosphor-icons/react";
 import { useReKickStore } from "./StoreProvider";
 
@@ -27,9 +28,26 @@ const THEME_KEY = "rekick_app_theme_v1";
 
 export function AppShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
-  const { data, syncState, syncError, retrySync, storageError, clearStorageError } =
-    useReKickStore();
+  const router = useRouter();
+  const {
+    data,
+    authChecked,
+    authRequired,
+    userEmail,
+    signOut,
+    syncState,
+    syncError,
+    retrySync,
+    storageError,
+    clearStorageError,
+  } = useReKickStore();
   const [darkMode, setDarkMode] = useState(true);
+
+  useEffect(() => {
+    if (authRequired && authChecked && !userEmail) {
+      router.replace("/login");
+    }
+  }, [authRequired, authChecked, userEmail, router]);
 
   useEffect(() => {
     try {
@@ -39,6 +57,19 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       // default OLED dark
     }
   }, []);
+
+  if (authRequired && (!authChecked || !userEmail)) {
+    return (
+      <div className="app-theme-dark min-h-[100dvh] flex items-center justify-center bg-[var(--bg-canvas)] text-[var(--ink-primary)] px-4">
+        <div className="text-center space-y-2">
+          <div className="text-sm font-semibold">Memeriksa sesi outlet...</div>
+          <p className="text-xs text-[var(--ink-muted)]">
+            Mengarahkan ke halaman masuk jika belum login.
+          </p>
+        </div>
+      </div>
+    );
+  }
 
   const toggleTheme = () => {
     setDarkMode((prev) => {
@@ -188,6 +219,24 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               >
                 Coba Sinkron Lagi
               </button>
+            )}
+            {userEmail && (
+              <div className="mt-2.5 pt-2.5 border-t border-[var(--border-default)] flex items-center justify-between gap-2">
+                <span className="text-[10px] text-[var(--ink-muted)] truncate">
+                  {userEmail}
+                </span>
+                <button
+                  type="button"
+                  onClick={async () => {
+                    await signOut();
+                    router.replace("/login");
+                  }}
+                  className="inline-flex items-center gap-1 text-[11px] font-semibold text-[var(--status-alert-ink)] hover:underline shrink-0"
+                >
+                  <SignOut size={13} weight="bold" aria-hidden="true" />
+                  Keluar
+                </button>
+              </div>
             )}
           </div>
         </div>
