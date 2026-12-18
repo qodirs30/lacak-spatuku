@@ -22,6 +22,8 @@ export default function LoginPage() {
   const [outletAddress, setOutletAddress] = useState("");
 
   const [loading, setLoading] = useState(false);
+  const [resending, setResending] = useState(false);
+  const [needsConfirmation, setNeedsConfirmation] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [infoMsg, setInfoMsg] = useState<string | null>(null);
 
@@ -51,16 +53,22 @@ export default function LoginPage() {
     setLoading(true);
     try {
       if (mode === "login") {
+        setNeedsConfirmation(false);
         const { error } = await sb.auth.signInWithPassword({
           email: email.trim(),
           password,
         });
         if (error) {
-          setErrorMsg(
-            error.message.includes("Invalid login")
-              ? "Email atau password salah. Periksa kembali."
-              : error.message
-          );
+          if (error.message.toLowerCase().includes("email not confirmed")) {
+            setNeedsConfirmation(true);
+            setErrorMsg(
+              "Email belum dikonfirmasi. Buka inbox/spam Gmail Anda dan klik link konfirmasi dari Supabase, lalu masuk lagi."
+            );
+          } else if (error.message.includes("Invalid login")) {
+            setErrorMsg("Email atau password salah. Periksa kembali.");
+          } else {
+            setErrorMsg(error.message);
+          }
           return;
         }
         router.replace("/app");
@@ -211,10 +219,41 @@ export default function LoginPage() {
           {errorMsg && (
             <div
               role="alert"
-              className="mt-4 flex items-start gap-2 rounded-xl border border-red-200 bg-red-50 px-3.5 py-2.5 text-xs font-medium text-red-800"
+              className="mt-4 flex flex-col gap-2 rounded-xl border border-red-200 bg-red-50 px-3.5 py-2.5 text-xs font-medium text-red-800"
             >
-              <WarningCircle size={16} weight="bold" className="shrink-0 mt-0.5" aria-hidden="true" />
-              <span>{errorMsg}</span>
+              <div className="flex items-start gap-2">
+                <WarningCircle size={16} weight="bold" className="shrink-0 mt-0.5" aria-hidden="true" />
+                <span>{errorMsg}</span>
+              </div>
+              {needsConfirmation && email.trim() && (
+                <button
+                  type="button"
+                  disabled={resending}
+                  onClick={async () => {
+                    const sb = getSupabaseClient();
+                    if (!sb) return;
+                    setResending(true);
+                    const { error } = await sb.auth.resend({
+                      type: "signup",
+                      email: email.trim(),
+                      options: {
+                        emailRedirectTo: `${window.location.origin}/login`,
+                      },
+                    });
+                    setResending(false);
+                    if (error) {
+                      setErrorMsg(error.message);
+                    } else {
+                      setErrorMsg(null);
+                      setNeedsConfirmation(false);
+                      setInfoMsg("Email konfirmasi dikirim ulang. Cek inbox atau folder Spam Anda.");
+                    }
+                  }}
+                  className="self-start rounded-lg border border-red-300 bg-white px-3 py-1.5 text-xs font-bold text-red-800 hover:bg-red-100 disabled:opacity-50"
+                >
+                  {resending ? "Mengirim..." : "Kirim Ulang Email Konfirmasi"}
+                </button>
+              )}
             </div>
           )}
 
