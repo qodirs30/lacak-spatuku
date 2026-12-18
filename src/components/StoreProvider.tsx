@@ -111,28 +111,67 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     }
   }, []);
 
-  const loadForOutlet = useCallback(async (targetOutletId: string) => {
-    const localCached = loadStore(targetOutletId);
-    setData(localCached);
-    setHydrated(true);
+  const loadForOutlet = useCallback(
+    async (
+      targetOutletId: string,
+      onboardingMeta?: {
+        outlet_name?: string;
+        outlet_phone?: string;
+        outlet_address?: string;
+      }
+    ) => {
+      const localCached = loadStore(targetOutletId);
+      setData(localCached);
+      setHydrated(true);
 
-    if (!isSupabaseConfigured()) {
-      setSyncState("local");
-      return;
-    }
+      if (!isSupabaseConfigured()) {
+        setSyncState("local");
+        return;
+      }
 
-    setSyncState("syncing");
-    setSyncError(null);
-    const res = await fetchCloudStore(targetOutletId);
-    if (res.ok && res.data) {
-      setData(res.data);
-      saveStore(res.data, targetOutletId);
-      setSyncState("synced");
-    } else {
-      setSyncState("error");
-      setSyncError(res.error || "Gagal memuat data cloud.");
-    }
-  }, []);
+      setSyncState("syncing");
+      setSyncError(null);
+      const res = await fetchCloudStore(targetOutletId);
+      if (res.ok && res.data) {
+        let finalData = res.data;
+
+        // First-time login after email confirmation: bootstrap outlet & default services
+        if (
+          onboardingMeta?.outlet_name &&
+          finalData.orders.length === 0 &&
+          finalData.outlet.name === "Re-Kick Workshop Semarang"
+        ) {
+          const bootstrappedOutlet: OutletProfile = {
+            ...finalData.outlet,
+            name: onboardingMeta.outlet_name,
+            phone: onboardingMeta.outlet_phone || finalData.outlet.phone,
+            address: onboardingMeta.outlet_address || "",
+          };
+          await syncOutletToCloud(bootstrappedOutlet, targetOutletId);
+          for (const svc of finalData.services) {
+            await syncServiceToCloud(
+              {
+                ...svc,
+                id: svc.id.startsWith(targetOutletId.slice(0, 8))
+                  ? svc.id
+                  : `${targetOutletId.slice(0, 8)}-${svc.id}`,
+              },
+              targetOutletId
+            );
+          }
+          finalData = { ...finalData, outlet: bootstrappedOutlet };
+        }
+
+        setData(finalData);
+        saveStore(finalData, targetOutletId);
+        setSyncState("synced");
+      } else {
+        setSyncState("error");
+        setSyncError(res.error || "Gagal memuat data cloud.");
+      }
+    },
+    []
+  );
 
   const retrySync = useCallback(async () => {
     await loadForOutlet(outletId);
@@ -161,14 +200,26 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
 
     let mounted = true;
 
-    const applySession = async (session: { user?: { id: string; email?: string } } | null) => {
+    const applySession = async (
+      session: {
+        user?: {
+          id: string;
+          email?: string;
+          user_metadata?: {
+            outlet_name?: string;
+            outlet_phone?: string;
+            outlet_address?: string;
+          };
+        };
+      } | null
+    ) => {
       if (!mounted) return;
       if (session?.user) {
         const uid = session.user.id;
         setUserEmail(session.user.email ?? null);
         setOutletId(uid);
         setAuthChecked(true);
-        await loadForOutlet(uid);
+        await loadForOutlet(uid, session.user.user_metadata);
       } else {
         setUserEmail(null);
         setOutletId(DEFAULT_OUTLET_ID);

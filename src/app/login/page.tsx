@@ -77,6 +77,17 @@ export default function LoginPage() {
         const { data: signUpData, error } = await sb.auth.signUp({
           email: email.trim(),
           password,
+          options: {
+            emailRedirectTo:
+              typeof window !== "undefined"
+                ? `${window.location.origin}/login`
+                : undefined,
+            data: {
+              outlet_name: outletName.trim(),
+              outlet_phone: outletPhone.trim(),
+              outlet_address: outletAddress.trim(),
+            },
+          },
         });
 
         if (error) {
