@@ -1,5 +1,7 @@
 "use client";
 
+import { WhatsAppIcon } from "@/components/WhatsAppIcon";
+
 import { useMemo, useState } from "react";
 import Link from "next/link";
 import {
