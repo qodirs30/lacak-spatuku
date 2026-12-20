@@ -5,7 +5,6 @@ import { WhatsAppIcon } from "@/components/WhatsAppIcon";
 import { useState } from "react";
 import Link from "next/link";
 import {
-  WhatsappLogo,
   Camera,
   Receipt,
   Check,
@@ -397,7 +396,7 @@ export default function LandingPage() {
           <div className="mt-10 rounded-[16px] border border-[var(--border-default)] bg-white p-6 md:p-8 shadow-sm grid grid-cols-1 lg:grid-cols-12 gap-6 items-center">
             <div className="lg:col-span-7">
               <div className="inline-flex items-center gap-2 text-xs font-bold text-[#16A34A]">
-                <WhatsappLogo size={18} weight="fill" aria-hidden="true" />
+                <WhatsAppIcon width={16} height={16} />
                 Nota Digital & Link Tracking Publik
               </div>
               <h3 className="mt-2 text-xl md:text-2xl font-bold">

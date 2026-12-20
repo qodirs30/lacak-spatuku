@@ -7,7 +7,6 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
   ArrowLeft,
-  WhatsappLogo,
   Printer,
   Copy,
   Check,
@@ -144,7 +143,7 @@ export default function OrderDetailPage({
             rel="noopener noreferrer"
             className="inline-flex min-h-[44px] items-center gap-1.5 rounded-[10px] bg-[#15803D] hover:bg-[#166534] px-4 text-xs font-semibold text-white transition-colors"
           >
-            <WhatsappLogo size={16} weight="fill" aria-hidden="true" />
+            <WhatsAppIcon width={16} height={16} />
             {order.status === "ready" ? "Kirim Info Siap Diambil" : "Kirim Nota WA"}
           </a>
 

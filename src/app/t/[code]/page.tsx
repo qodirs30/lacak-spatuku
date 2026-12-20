@@ -5,7 +5,6 @@ import { WhatsAppIcon } from "@/components/WhatsAppIcon";
 import { use, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import {
-  WhatsappLogo,
   CheckCircle,
   MapPin,
   ShareNetwork,
@@ -558,7 +557,7 @@ export default function PublicTrackingPage({
             rel="noopener noreferrer"
             className="inline-flex min-h-[50px] w-full items-center justify-center gap-2 rounded-2xl bg-[#16A34A] hover:bg-[#15803D] text-sm font-bold text-white shadow-[0_4px_12px_rgba(22,163,74,0.22)] transition-colors"
           >
-            <WhatsappLogo size={20} weight="fill" aria-hidden="true" />
+            <WhatsAppIcon width={16} height={16} />
             Chat {activeOutlet.name} via WhatsApp
           </a>
 

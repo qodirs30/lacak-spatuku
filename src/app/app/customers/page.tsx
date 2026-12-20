@@ -4,7 +4,7 @@ import { WhatsAppIcon } from "@/components/WhatsAppIcon";
 
 import { useMemo, useState } from "react";
 import Link from "next/link";
-import { WhatsappLogo, Plus, MagnifyingGlass } from "@phosphor-icons/react";
+import { Plus, MagnifyingGlass } from "@phosphor-icons/react";
 import { useReKickStore } from "@/components/StoreProvider";
 import { formatDateShort, formatRupiah, normalizeWaPhone } from "@/lib/format";
 
@@ -136,7 +136,7 @@ export default function CustomersPage() {
                     rel="noopener noreferrer"
                     className="inline-flex min-h-[42px] items-center gap-1.5 rounded-[10px] border border-[#15803D] bg-[#F0FDF4] hover:bg-[#DCFCE7] px-3.5 text-xs font-semibold text-[#15803D]"
                   >
-                    <WhatsappLogo size={16} weight="fill" aria-hidden="true" />
+                    <WhatsAppIcon width={16} height={16} />
                     Chat WA
                   </a>
                 </div>

@@ -10,7 +10,6 @@ import {
   Plus,
   Trash,
   Camera,
-  WhatsappLogo,
   CheckCircle,
 } from "@phosphor-icons/react";
 import { useReKickStore } from "@/components/StoreProvider";
@@ -578,7 +577,7 @@ export default function NewOrderPage() {
               type="submit"
               className="inline-flex min-h-[48px] flex-1 items-center justify-center gap-2 rounded-[10px] bg-[var(--accent-primary)] hover:bg-[var(--accent-hover)] px-5 text-sm font-bold text-[var(--accent-ink)]"
             >
-              <WhatsappLogo size={18} weight="fill" aria-hidden="true" />
+              <WhatsAppIcon width={16} height={16} />
               Simpan & Kirim Nota WA
             </button>
             <button
@@ -652,7 +651,7 @@ export default function NewOrderPage() {
                 onClick={() => handleSubmit(true)}
                 className="inline-flex min-h-[46px] w-full items-center justify-center gap-2 rounded-[10px] bg-[var(--accent-primary)] hover:bg-[var(--accent-hover)] px-4 text-sm font-bold text-[var(--accent-ink)] transition-colors"
               >
-                <WhatsappLogo size={18} weight="fill" aria-hidden="true" />
+                <WhatsAppIcon width={16} height={16} />
                 Simpan & Kirim Nota WA
               </button>
               <button

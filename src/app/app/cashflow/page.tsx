@@ -6,7 +6,6 @@ import { useMemo, useState } from "react";
 import Link from "next/link";
 import {
   Plus,
-  WhatsappLogo,
   Warning,
   ArrowDownLeft,
   ArrowUpRight,
@@ -385,7 +384,7 @@ export default function CashflowPage() {
                       rel="noopener noreferrer"
                       className="inline-flex items-center gap-1 rounded-[6px] bg-[#15803D] px-2.5 py-1 text-[11px] font-semibold text-white shrink-0"
                     >
-                      <WhatsappLogo size={13} weight="fill" aria-hidden="true" />
+                      <WhatsAppIcon width={16} height={16} />
                       Ingatkan
                     </a>
                   </li>

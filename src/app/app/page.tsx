@@ -6,7 +6,6 @@ import { useMemo, useState } from "react";
 import Link from "next/link";
 import {
   MagnifyingGlass,
-  WhatsappLogo,
   ArrowRight,
   ArrowUpRight,
   Plus,
@@ -363,7 +362,7 @@ export default function OrdersBoardPage() {
                     rel="noopener noreferrer"
                     className="inline-flex min-h-[42px] items-center justify-center gap-1.5 rounded-[10px] border border-[var(--status-ready-ink)]/40 bg-[var(--status-ready-bg)] hover:opacity-90 px-3 text-xs font-semibold text-[var(--status-ready-ink)] transition-opacity"
                   >
-                    <WhatsappLogo size={16} weight="fill" aria-hidden="true" />
+                    <WhatsAppIcon width={16} height={16} />
                     <span>{waMode === "ready" ? "Info Siap" : waMode === "reminder" ? "Ingatkan WA" : "Nota WA"}</span>
                   </a>
 
