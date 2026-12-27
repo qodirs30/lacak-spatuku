@@ -188,7 +188,7 @@ export default function PublicTrackingPage({
     : null;
 
   return (
-    <main className="min-h-[100dvh] bg-[#F1F5F9] text-slate-900 px-4 py-5 pb-10">
+    <main className="glass-scene min-h-[100dvh] bg-[#F1F5F9] text-slate-900 px-4 py-5 pb-10">
       <div className="mx-auto max-w-[460px] space-y-4">
         {/* Top Store Header */}
         <header className="flex items-center justify-between gap-3 px-0.5">
@@ -241,7 +241,7 @@ export default function PublicTrackingPage({
         </header>
 
         {/* Card 1: Order Status & Summary Hero */}
-        <section className="rounded-2xl border border-slate-200/90 bg-white p-5 shadow-[0_2px_8px_rgba(15,23,42,0.04)]">
+        <section className="glass relative p-5">
           <div className="flex items-start justify-between gap-3">
             <div>
               <div className="text-[11px] font-semibold uppercase tracking-[0.06em] text-slate-500">
@@ -343,7 +343,7 @@ export default function PublicTrackingPage({
         </section>
 
         {/* Card 2: Vertical 6-Step Progress Timeline */}
-        <section className="rounded-2xl border border-slate-200/90 bg-white p-5 shadow-[0_2px_8px_rgba(15,23,42,0.04)]">
+        <section className="glass relative p-5">
           <div className="flex items-center justify-between gap-2">
             <h2 className="text-xs font-bold uppercase tracking-[0.06em] text-slate-800">
               Progres Pengerjaan
@@ -429,7 +429,7 @@ export default function PublicTrackingPage({
         </section>
 
         {/* Card 3: Digital Receipt (Shoe Details & Payment) */}
-        <section className="rounded-2xl border border-slate-200/90 bg-white p-5 shadow-[0_2px_8px_rgba(15,23,42,0.04)]">
+        <section className="glass relative p-5">
           <h2 className="text-xs font-bold uppercase tracking-[0.06em] text-slate-800">
             Detail Sepatu ({order.items.length} Pasang)
           </h2>

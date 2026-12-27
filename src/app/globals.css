@@ -1,4 +1,5 @@
 @import "tailwindcss";
+@import "./glass.css";
 
 /* Re-Kick Design System (ui-ux-pro-max MASTER.md + pages/dashboard.md) */
 :root {

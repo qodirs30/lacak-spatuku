@@ -92,9 +92,9 @@ export default function LandingPage() {
       : "0.00";
 
   return (
-    <div className="min-h-screen bg-[var(--bg-canvas)] text-[var(--ink-primary)]">
-      {/* Sticky Glass Navbar (Single glass element per anti-slop R-10) */}
-      <header className="sticky top-0 z-30 border-b border-[var(--border-default)] bg-white/85 md:backdrop-blur-md">
+    <div className="glass-scene min-h-screen bg-[var(--bg-canvas)] text-[var(--ink-primary)]">
+      {/* Sticky navigation */}
+      <header className="glass glass-bar sticky top-0 z-30">
         <div className="mx-auto flex max-w-[1160px] items-center justify-between px-4 py-3.5 md:px-6">
           <Link href="/" className="flex items-center gap-2.5">
             <img
@@ -191,7 +191,7 @@ export default function LandingPage() {
 
             {/* Interactive Live Simulator Card */}
             <div className="lg:col-span-6">
-              <div className="rounded-[18px] border border-[var(--border-default)] bg-white p-4 sm:p-5 shadow-[var(--shadow-elevated)]">
+              <div className="glass relative p-4 sm:p-5">
                 {/* Simulator Controls (Workshop Side) */}
                 <div className="rounded-[12px] bg-[#0F172A] p-3.5 text-white">
                   <div className="flex items-center justify-between gap-2 text-[11px] font-medium text-slate-300">

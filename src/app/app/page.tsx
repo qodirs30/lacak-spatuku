@@ -123,7 +123,7 @@ export default function OrdersBoardPage() {
       {data.orders.length > 0 && (
         <section
           aria-label="Ringkasan antrean aktif"
-          className="mt-5 grid grid-cols-2 lg:grid-cols-4 gap-3"
+          className="glass-stats mt-5 grid grid-cols-2 lg:grid-cols-4 gap-3"
         >
           <div className="rounded-[12px] border border-[var(--border-default)] bg-[var(--bg-surface)] px-4 py-3">
             <div className="text-xs font-medium text-[var(--ink-muted)]">Antrean Aktif</div>

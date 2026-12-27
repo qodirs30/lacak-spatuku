@@ -1,0 +1,65 @@
+@media screen {
+  .glass-scene {
+    --tint: 255 255 255;
+    --blue: rgb(88 163 255 / 36%);
+    --warm: rgb(255 158 86 / 29%);
+    --mint: rgb(57 214 200 / 24%);
+    --shine: .55;
+    --edge: .78;
+    background-image:
+      radial-gradient(ellipse 44% 430px at 96% 180px, var(--blue), transparent),
+      radial-gradient(ellipse 38% 310px at 66% 520px, var(--warm), transparent),
+      radial-gradient(ellipse 50% 490px at 2% 310px, var(--mint), transparent);
+    background-repeat: no-repeat;
+  }
+  .glass-scene.app-theme-dark {
+    --tint: 14 21 39;
+    --blue: rgb(37 99 235 / 23%);
+    --warm: transparent;
+    --mint: rgb(16 185 129 / 19%);
+    --shine: .09;
+    --edge: .17;
+  }
+  .glass-stats > div { position: relative; --radius: 16px; }
+  .glass-bar { --radius: 0px; --opacity: .76; --depth: 0 3px 18px -6px rgb(15 23 42 / 16%); }
+  .glass, .glass-stats > div {
+    isolation: isolate;
+    border-radius: var(--radius, clamp(20px, 4vw, 28px));
+    border-color: transparent;
+    background: radial-gradient(ellipse 130% 90% at 50% 0%, rgb(255 255 255 / calc(var(--shine) * .52)), transparent),
+      rgb(var(--tint) / var(--opacity, .58));
+    -webkit-backdrop-filter: blur(16px) saturate(160%);
+    backdrop-filter: blur(16px) saturate(160%);
+    box-shadow: var(--depth, 0 21px 61px -20px rgb(15 23 42 / 21%)),
+      0 1px 2px rgb(15 23 42 / 8%), inset 0 0 8px rgb(255 255 255 / 7%);
+  }
+  /* Keep reflections behind the content without moving sticky or fixed controls. */
+  :is(.glass, .glass-stats > div)::before,
+  :is(.glass, .glass-stats > div)::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    pointer-events: none;
+    z-index: -1;
+  }
+  :is(.glass, .glass-stats > div)::before {
+    background: radial-gradient(ellipse 110% 65% at 50% -15%, rgb(255 255 255 / var(--shine)), transparent 70%);
+  }
+  :is(.glass, .glass-stats > div)::after {
+    box-shadow: inset 0 0 0 1px rgb(255 255 255 / var(--edge)), inset 0 1px 1px rgb(255 255 255 / var(--edge));
+  }
+  @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+    .glass, .glass-stats > div { background: rgb(var(--tint)); }
+  }
+}
+@media (prefers-reduced-transparency: reduce), (forced-colors: active) {
+  .glass-scene, .glass, .glass-stats > div {
+    background: var(--bg-surface, white);
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+    box-shadow: none;
+    --shine: 0;
+    --edge: 0;
+  }
+}

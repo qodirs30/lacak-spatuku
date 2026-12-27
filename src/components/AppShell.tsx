@@ -92,10 +92,10 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     <div
       className={`${
         darkMode ? "app-theme-dark" : ""
-      } min-h-[100dvh] flex flex-col md:flex-row bg-[var(--bg-canvas)] text-[var(--ink-primary)] transition-colors duration-200`}
+      } glass-scene min-h-[100dvh] flex flex-col md:flex-row bg-[var(--bg-canvas)] text-[var(--ink-primary)] transition-colors duration-200`}
     >
       {/* Desktop Sidebar */}
-      <aside className="no-print hidden md:flex md:w-[252px] md:shrink-0 md:flex-col border-r border-[var(--border-default)] bg-[var(--bg-surface)] px-4 py-5 sticky top-0 h-[100dvh]">
+      <aside className="glass glass-bar no-print hidden md:flex md:w-[252px] md:shrink-0 md:flex-col border-r border-[var(--border-default)] bg-[var(--bg-surface)] px-4 py-5 sticky top-0 h-[100dvh]">
         <Link
           href="/"
           className="flex items-center gap-2.5 px-2 py-1.5 rounded-[10px] hover:bg-[var(--bg-subtle)] transition-colors min-w-0"
@@ -243,7 +243,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       </aside>
 
       {/* Mobile Sticky Top Header */}
-      <header className="no-print md:hidden sticky top-0 z-20 flex items-center justify-between gap-2 border-b border-[var(--border-default)] bg-[var(--bg-surface)] px-4 py-3 pt-[max(0.75rem,env(safe-area-inset-top))]">
+      <header className="glass glass-bar no-print md:hidden sticky top-0 z-20 flex items-center justify-between gap-2 border-b border-[var(--border-default)] bg-[var(--bg-surface)] px-4 py-3 pt-[max(0.75rem,env(safe-area-inset-top))]">
         <Link href="/" className="flex items-center gap-2 min-w-0">
           <img
             src="/logo.png?v=2"
@@ -301,7 +301,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       {/* Mobile Bottom Navigation */}
       <nav
         aria-label="Navigasi bawah mobile"
-        className="no-print md:hidden fixed bottom-0 inset-x-0 z-30 border-t border-[var(--border-default)] bg-[var(--bg-surface)] pb-[env(safe-area-inset-bottom)]"
+        className="glass glass-bar no-print md:hidden fixed bottom-0 inset-x-0 z-30 border-t border-[var(--border-default)] bg-[var(--bg-surface)] pb-[env(safe-area-inset-bottom)]"
       >
         <div className="grid grid-cols-4">
           {NAV_ITEMS.map((item) => {
